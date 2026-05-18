@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>EXE-Bench — Malware Detector Leaderboard</title>
+        <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #f1f5f9;
+      --surface: #ffffff;
+      --border:  #e2e8f0;
+      --text:    #0f172a;
+      --muted:   #64748b;
+      --accent:  #4f46e5;
+      --accent-bg: #eef2ff;
+
+      --p-color: #4f46e5;
+      --t-color: #059669;
+      --r-color: #dc2626;
+      --i-color: #d97706;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 60%, #4338ca 100%);
+      color: #fff;
+      padding: 3.5rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    header h1 em { color: #a5b4fc; font-style: normal; }
+
+    header .tagline {
+      margin: 0.75rem auto 0;
+      max-width: 680px;
+      color: #c7d2fe;
+      font-size: clamp(0.875rem, 2vw, 1.05rem);
+      line-height: 1.65;
+    }
+
+    .pill-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: center;
+      margin-top: 1.6rem;
+    }
+    .pill-links a {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      text-decoration: none;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      transition: background .2s;
+    }
+    .pill-links a:hover { background: rgba(255,255,255,0.24); }
+
+    /* ── Metric chips in header ─────────────────────────────── */
+    .metric-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      justify-content: center;
+      margin-top: 1.6rem;
+    }
+    .metric-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      color: #e0e7ff;
+    }
+    .chip-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .chip-dot.p { background: #818cf8; }
+    .chip-dot.t { background: #34d399; }
+    .chip-dot.r { background: #f87171; }
+    .chip-dot.i { background: #fbbf24; }
+
+    /* ── Main ───────────────────────────────────────────────── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1rem 3rem;
+    }
+
+    /* ── Card ───────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    /* ── Controls ───────────────────────────────────────────── */
+    #controls {
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .controls-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .controls-top h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+    .controls-top p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .btn-reset {
+      flex-shrink: 0;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0.3rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      transition: border-color .2s, color .2s;
+    }
+    .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem 1.5rem;
+    }
+    @media (max-width: 700px) { .sliders-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 420px) { .sliders-grid { grid-template-columns: 1fr; } }
+
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .slider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .slider-name {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.83rem;
+      font-weight: 700;
+    }
+    .sdot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+    }
+    .slider-pct {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      min-width: 34px;
+      text-align: right;
+    }
+    .slider-desc {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    input[type=range] {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--border);
+      border-radius: 3px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      background: #fff;
+      border: 3px solid #4f46e5;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+      transition: border-color .15s, transform .15s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type=range]::-moz-range-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      cursor: pointer;
+      background: #fff;
+      border: 3px solid #4f46e5;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+    }
+    .slider-wrap.sp input::-webkit-slider-thumb { border-color: var(--p-color); }
+    .slider-wrap.st input::-webkit-slider-thumb { border-color: var(--t-color); }
+    .slider-wrap.sr input::-webkit-slider-thumb { border-color: var(--r-color); }
+    .slider-wrap.si input::-webkit-slider-thumb { border-color: var(--i-color); }
+    .slider-wrap.sp input::-moz-range-thumb { border-color: var(--p-color); }
+    .slider-wrap.st input::-moz-range-thumb { border-color: var(--t-color); }
+    .slider-wrap.sr input::-moz-range-thumb { border-color: var(--r-color); }
+    .slider-wrap.si input::-moz-range-thumb { border-color: var(--i-color); }
+    .slider-wrap.sp input { accent-color: var(--p-color); }
+    .slider-wrap.st input { accent-color: var(--t-color); }
+    .slider-wrap.sr input { accent-color: var(--r-color); }
+    .slider-wrap.si input { accent-color: var(--i-color); }
+
+    /* weight bar strip */
+    .weight-strip {
+      display: flex;
+      height: 6px;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 1rem;
+    }
+    .weight-strip-seg { transition: flex .3s ease; }
+    .ws-p { background: var(--p-color); }
+    .ws-t { background: var(--t-color); }
+    .ws-r { background: var(--r-color); }
+    .ws-i { background: var(--i-color); }
+
+    /* ── Legend ─────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      align-items: center;
+    }
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; }
+
+    /* ── Table container ────────────────────────────────────── */
+    #table-card { overflow: hidden; }
+
+    .table-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-topbar h2 { font-size: 0.9rem; font-weight: 700; }
+    .table-count { font-size: 0.78rem; color: var(--muted); }
+
+    .table-scroll { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    thead th {
+      background: #f8fafc;
+      padding: 0.6rem 0.9rem;
+      text-align: left;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    thead th.num { text-align: right; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--accent-bg); }
+
+    tbody td {
+      padding: 0.65rem 0.9rem;
+      vertical-align: middle;
+    }
+
+    /* rank column */
+    .td-rank {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      width: 40px;
+      text-align: center;
+    }
+    tr.r1 .td-rank { color: #f59e0b; font-size: 1rem; }
+    tr.r2 .td-rank { color: #94a3b8; font-size: 1rem; }
+    tr.r3 .td-rank { color: #b45309; font-size: 1rem; }
+
+    /* model name */
+    .td-model { white-space: nowrap; }
+    .model-inner { display: flex; align-items: center; gap: 0.45rem; }
+
+    /* category badge */
+    .cbadge {
+      padding: 0.1rem 0.42rem;
+      border-radius: 4px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .cb-feature { background: #fef3c7; color: #92400e; }
+    .cb-e2e     { background: #dbeafe; color: #1e40af; }
+    .cb-drs     { background: #d1fae5; color: #065f46; }
+    .cb-rs      { background: #fee2e2; color: #991b1b; }
+
+    /* score */
+    .td-score {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* mini metric bars */
+    .mini-bars { display: flex; flex-direction: column; gap: 3px; min-width: 110px; }
+    .mbar-row { display: flex; align-items: center; gap: 3px; }
+    .mbar-lbl {
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: var(--muted);
+      width: 9px;
+      text-align: center;
+    }
+    .mbar-bg {
+      flex: 1;
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .mbar-fill { height: 100%; border-radius: 3px; transition: width .35s ease; }
+    .mbar-val {
+      font-size: 0.67rem;
+      color: var(--muted);
+      width: 26px;
+      text-align: right;
+    }
+
+    /* numeric cols */
+    .td-num { text-align: right; color: var(--muted); white-space: nowrap; }
+
+    .hide-sm { }
+    @media (max-width: 720px) { .hide-sm { display: none; } }
+
+    /* ── Score delta annotation ─────────────────────────────── */
+    .delta {
+      font-size: 0.68rem;
+      margin-left: 0.3rem;
+      font-weight: 600;
+    }
+    .delta.up   { color: var(--t-color); }
+    .delta.down { color: var(--r-color); }
+    .delta.same { color: var(--muted);   }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>
+                EXE
+                <em>-Bench</em>
+            </h1>
+            <p class="tagline">
+                A comprehensive benchmark ranking AI-based Windows malware detectors
+    across four real-world deployment axes. Drag the sliders to reweight
+    the metrics and instantly see how the leaderboard shifts.
+            </p>
+            <div class="metric-chips">
+                <div class="metric-chip">
+                    <span class="chip-dot p"></span>
+                    <strong>P</strong>
+                    &nbsp;Performance — F1 at deployment
+                </div>
+                <div class="metric-chip">
+                    <span class="chip-dot t"></span>
+                    <strong>T</strong>
+                    &nbsp;Temporal — stability over time
+                </div>
+                <div class="metric-chip">
+                    <span class="chip-dot r"></span>
+                    <strong>R</strong>
+                    &nbsp;Robustness — vs adversarial EXEmples
+                </div>
+                <div class="metric-chip">
+                    <span class="chip-dot i"></span>
+                    <strong>I</strong>
+                    &nbsp;Inference — speed on endpoint CPU
+                </div>
+            </div>
+            <div class="pill-links">
+                <a href="https://github.com/zangobot/exebenchmark" target="_blank">Code</a>
+                <a href="https://github.com/EXEBench" target="_blank">GitHub</a>
+            </div>
+        </header>
+        <main>
+            <!-- Controls -->
+            <div class="card" id="controls">
+                <div class="controls-top">
+                    <div>
+                        <h2>Metric weights</h2>
+                        <p>
+                            Weights are normalized to sum to 1. Score&nbsp;=&nbsp;w
+                            <sub>P</sub>
+                            ·P + w
+                            <sub>T</sub>
+                            ·T + w
+                            <sub>R</sub>
+                            ·R + w
+                            <sub>I</sub>
+                            ·I
+                        </p>
+                    </div>
+                    <button class="btn-reset" onclick="resetWeights()">Reset equal</button>
+                </div>
+                <div class="sliders-grid">
+                    <div class="slider-wrap sp">
+                        <div class="slider-top">
+                            <div class="slider-name">
+                                <span class="sdot" style="background:var(--p-color)"></span>
+                                Performance (P)
+                            </div>
+                            <span class="slider-pct" id="pct-p">25%</span>
+                        </div>
+                        <input
+                            type="range"
+                            id="sl-p"
+                            min="0"
+                            max="100"
+                            value="25"
+                            oninput="updateRanking()"
+                        >
+                        <span class="slider-desc">F1 score on test set at deployment time (1% FPR threshold)</span>
+                    </div>
+                    <div class="slider-wrap st">
+                        <div class="slider-top">
+                            <div class="slider-name">
+                                <span class="sdot" style="background:var(--t-color)"></span>
+                                Temporal (T)
+                            </div>
+                            <span class="slider-pct" id="pct-t">25%</span>
+                        </div>
+                        <input
+                            type="range"
+                            id="sl-t"
+                            min="0"
+                            max="100"
+                            value="25"
+                            oninput="updateRanking()"
+                        >
+                        <span class="slider-desc">Sample-weighted F1 across quarterly bins 2019–2022</span>
+                    </div>
+                    <div class="slider-wrap sr">
+                        <div class="slider-top">
+                            <div class="slider-name">
+                                <span class="sdot" style="background:var(--r-color)"></span>
+                                Robustness (R)
+                            </div>
+                            <span class="slider-pct" id="pct-r">25%</span>
+                        </div>
+                        <input
+                            type="range"
+                            id="sl-r"
+                            min="0"
+                            max="100"
+                            value="25"
+                            oninput="updateRanking()"
+                        >
+                        <span class="slider-desc">AUC of detection rate vs. adversarial byte-injection budget</span>
+                    </div>
+                    <div class="slider-wrap si">
+                        <div class="slider-top">
+                            <div class="slider-name">
+                                <span class="sdot" style="background:var(--i-color)"></span>
+                                Inference (I)
+                            </div>
+                            <span class="slider-pct" id="pct-i">25%</span>
+                        </div>
+                        <input
+                            type="range"
+                            id="sl-i"
+                            min="0"
+                            max="100"
+                            value="25"
+                            oninput="updateRanking()"
+                        >
+                        <span class="slider-desc">
+                            e
+                            <sup>−t</sup>
+                            where t is avg CPU inference time (seconds)
+                        </span>
+                    </div>
+                </div>
+                <!-- weight strip -->
+                <div class="weight-strip" id="weight-strip" style="margin-top:1.25rem;">
+                    <div class="weight-strip-seg ws-p" id="ws-p" style="flex:1"></div>
+                    <div class="weight-strip-seg ws-t" id="ws-t" style="flex:1"></div>
+                    <div class="weight-strip-seg ws-r" id="ws-r" style="flex:1"></div>
+                    <div class="weight-strip-seg ws-i" id="ws-i" style="flex:1"></div>
+                </div>
+            </div>
+            <!-- Category legend -->
+            <div class="legend">
+                <span style="font-weight:600; color:var(--text);">Category:</span>
+                <span class="legend-item">
+                    <span class="cbadge cb-feature">Feature</span> Feature-based (EMBER GBDT)</span>
+                <span class="legend-item">
+                    <span class="cbadge cb-e2e">E2E</span> End-to-end deep networks</span>
+                <span class="legend-item">
+                    <span class="cbadge cb-drs">DRS</span> De-randomized Smoothing</span>
+                <span class="legend-item">
+                    <span class="cbadge cb-rs">RS</span> Randomized Smoothing</span>
+            </div>
+            <!-- Table -->
+            <div class="card" id="table-card">
+                <div class="table-topbar">
+                    <h2>Leaderboard</h2>
+                    <span class="table-count">30 models</span>
+                </div>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="text-align:center">#</th>
+                                <th>Model</th>
+                                <th>Score</th>
+                                <th>Metric breakdown</th>
+                                <th class="num hide-sm">P</th>
+                                <th class="num hide-sm">T</th>
+                                <th class="num hide-sm">R</th>
+                                <th class="num hide-sm">I</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <footer>
+                Ponte, Gibert, Kozak, Trizna, Pintor, Demetrio, Biggio, Roli &mdash;
+                <em>EXE-Bench: Ranking the Tradeoffs of AI-based Windows Malware Detectors for Real-World Usability</em>
+                &nbsp;&middot;&nbsp;
+                <a href="https://github.com/zangobot/exebenchmark" target="_blank">github.com/zangobot/exebenchmark</a>
+            </footer>
+        </main>
+        <script>
+  const MODELS = [
+    { name:"EmberGBDT",           P:0.99, T:0.78, R:0.80, I:0.87 },
+    { name:"BBDnn",               P:0.97, T:0.67, R:0.79, I:0.98 },
+    { name:"BBDnnFDRS",           P:0.96, T:0.66, R:0.58, I:0.99 },
+    { name:"BBDnnKDRS",           P:0.94, T:0.56, R:0.52, I:0.99 },
+    { name:"BBDnnSDRS",           P:0.91, T:0.57, R:0.50, I:0.79 },
+    { name:"BBDnnRDRS",           P:0.91, T:0.57, R:0.45, I:0.80 },
+    { name:"AvastStyleConvKDRS",  P:0.93, T:0.57, R:0.19, I:0.99 },
+    { name:"AvastStyleConvFDRS",  P:0.95, T:0.54, R:0.19, I:0.99 },
+    { name:"NGramConvFDRS",       P:0.93, T:0.63, R:0.15, I:0.96 },
+    { name:"MalConv",             P:0.99, T:0.52, R:0.18, I:0.98 },
+    { name:"NGramConv",           P:0.98, T:0.70, R:0.06, I:0.92 },
+    { name:"MalConvKDRS",         P:0.94, T:0.56, R:0.11, I:0.99 },
+    { name:"NGramConvKDRS",       P:0.93, T:0.54, R:0.13, I:0.96 },
+    { name:"MalConvFDRS",         P:0.94, T:0.45, R:0.11, I:0.99 },
+    { name:"ResNet18",            P:0.97, T:0.52, R:0.01, I:0.95 },
+    { name:"MalConvSDRS",         P:0.94, T:0.55, R:0.12, I:0.84 },
+    { name:"MalConvRDRS",         P:0.94, T:0.56, R:0.11, I:0.84 },
+    { name:"AvastStyleConvSDRS",  P:0.94, T:0.49, R:0.18, I:0.83 },
+    { name:"AvastStyleConvRDRS",  P:0.94, T:0.50, R:0.16, I:0.82 },
+    { name:"NGramConvSDRS",       P:0.93, T:0.54, R:0.11, I:0.66 },
+    { name:"NGramConvRDRS",       P:0.93, T:0.54, R:0.11, I:0.65 },
+    { name:"BBDnnRsDel",          P:0.98, T:0.58, R:0.61, I:0.05 },
+    { name:"BBDnnRS",             P:0.67, T:0.52, R:0.62, I:0.09 },
+    { name:"MalConvRsDel",        P:0.96, T:0.53, R:0.14, I:0.19 },
+    { name:"NGramConvRsDel",      P:0.93, T:0.63, R:0.11, I:0.14 },
+    { name:"AvastStyleConv",      P:0.78, T:0.03, R:0.01, I:0.98 },
+    { name:"AvastStyleConvRsDel", P:0.97, T:0.53, R:0.04, I:0.15 },
+    { name:"MalConvRS",           P:0.92, T:0.50, R:0.05, I:0.09 },
+    { name:"AvastStyleConvRS",    P:0.63, T:0.40, R:0.12, I:0.12 },
+    { name:"NGramConvRS",         P:0.27, T:0.43, R:0.04, I:0.01 },
+  ];
+
+  // Original paper scores (equal weights) for rank-change annotation
+  const ORIG_RANK = {};
+  (function() {
+    const s = MODELS.map(m => ({ name: m.name, score: (m.P + m.T + m.R + m.I) / 4 }))
+      .sort((a,b) => b.score - a.score);
+    s.forEach((m, i) => { ORIG_RANK[m.name] = i + 1; });
+  })();
+
+  function category(name) {
+    if (name === 'EmberGBDT') return 'feature';
+    if (/FDRS$|KDRS$|SDRS$|RDRS$/.test(name)) return 'drs';
+    if (/RS$|RsDel$/.test(name)) return 'rs';
+    return 'e2e';
+  }
+
+  const CAT_LABEL = { feature:'Feature', e2e:'E2E', drs:'DRS', rs:'RS' };
+  const CAT_CLASS = { feature:'cb-feature', e2e:'cb-e2e', drs:'cb-drs', rs:'cb-rs' };
+  const MEDALS = ['🥇','🥈','🥉'];
+
+  function getWeights() {
+    const raw = ['sl-p','sl-t','sl-r','sl-i'].map(id => +document.getElementById(id).value);
+    const total = raw.reduce((a,b) => a+b, 0) || 1;
+    return raw.map(v => v / total);
+  }
+
+  function updateRanking() {
+    const [wP, wT, wR, wI] = getWeights();
+
+    // Update percentage labels
+    document.getElementById('pct-p').textContent = Math.round(wP*100) + '%';
+    document.getElementById('pct-t').textContent = Math.round(wT*100) + '%';
+    document.getElementById('pct-r').textContent = Math.round(wR*100) + '%';
+    document.getElementById('pct-i').textContent = Math.round(wI*100) + '%';
+
+    // Update weight strip
+    document.getElementById('ws-p').style.flex = wP;
+    document.getElementById('ws-t').style.flex = wT;
+    document.getElementById('ws-r').style.flex = wR;
+    document.getElementById('ws-i').style.flex = wI;
+
+    // Score and sort
+    const ranked = MODELS.map(m => ({
+      ...m,
+      score: wP*m.P + wT*m.T + wR*m.R + wI*m.I
+    })).sort((a,b) => b.score - a.score);
+
+    // Build table
+    const tbody = document.getElementById('tbody');
+    tbody.innerHTML = '';
+    ranked.forEach((m, i) => {
+      const rank = i + 1;
+      const cat = category(m.name);
+      const origRank = ORIG_RANK[m.name];
+      const diff = origRank - rank;
+
+      let deltaHtml = '';
+      if (Math.abs(diff) >= 1) {
+        const cls = diff > 0 ? 'up' : 'down';
+        const arrow = diff > 0 ? '▲' : '▼';
+        deltaHtml = `<span class="delta ${cls}">${arrow}${Math.abs(diff)}</span>`;
+      }
+
+      const rankDisplay = rank <= 3 ? MEDALS[rank-1] : rank;
+      const rankClass = rank <= 3 ? `r${rank}` : '';
+
+      const tr = document.createElement('tr');
+      if (rankClass) tr.className = rankClass;
+
+      tr.innerHTML = `
+        <td class="td-rank">${rankDisplay}</td>
+        <td class="td-model">
+          <div class="model-inner">
+            <span class="cbadge ${CAT_CLASS[cat]}">${CAT_LABEL[cat]}</span>
+            <span>${m.name}</span>${deltaHtml}
+          </div>
+        </td>
+        <td class="td-score">${m.score.toFixed(3)}</td>
+        <td>
+          <div class="mini-bars">
+            <div class="mbar-row">
+              <span class="mbar-lbl">P</span>
+              <div class="mbar-bg"><div class="mbar-fill" style="width:${m.P*100}%;background:var(--p-color)"></div></div>
+              <span class="mbar-val">${m.P.toFixed(2)}</span>
+            </div>
+            <div class="mbar-row">
+              <span class="mbar-lbl">T</span>
+              <div class="mbar-bg"><div class="mbar-fill" style="width:${m.T*100}%;background:var(--t-color)"></div></div>
+              <span class="mbar-val">${m.T.toFixed(2)}</span>
+            </div>
+            <div class="mbar-row">
+              <span class="mbar-lbl">R</span>
+              <div class="mbar-bg"><div class="mbar-fill" style="width:${m.R*100}%;background:var(--r-color)"></div></div>
+              <span class="mbar-val">${m.R.toFixed(2)}</span>
+            </div>
+            <div class="mbar-row">
+              <span class="mbar-lbl">I</span>
+              <div class="mbar-bg"><div class="mbar-fill" style="width:${m.I*100}%;background:var(--i-color)"></div></div>
+              <span class="mbar-val">${m.I.toFixed(2)}</span>
+            </div>
+          </div>
+        </td>
+        <td class="td-num hide-sm">${m.P.toFixed(2)}</td>
+        <td class="td-num hide-sm">${m.T.toFixed(2)}</td>
+        <td class="td-num hide-sm">${m.R.toFixed(2)}</td>
+        <td class="td-num hide-sm">${m.I.toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function resetWeights() {
+    ['sl-p','sl-t','sl-r','sl-i'].forEach(id => document.getElementById(id).value = 25);
+    updateRanking();
+  }
+
+  updateRanking();
+        </script>
+    </body>
+</html>
